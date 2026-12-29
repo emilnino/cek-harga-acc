@@ -308,12 +308,18 @@
 
     const rp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
 
-    function renderStockHtml(stock) {
+    function renderStockHtml(stock, smg, hq) {
       const s = Number(stock || 0);
+      const sSmg = Number(smg || 0);
+      const sHq = Number(hq || 0);
       if (s <= 0) {
         return `<div class="stock-text out">Stok: 0 (Habis)</div>`;
       }
-      return `<div class="stock-text">Stok: ${s}</div>`;
+      return `
+        <div class="stock-text">
+          Stok: ${s} <span style="font-weight:400; color:#6b7280;">(SMG: ${sSmg} • HQ: ${sHq})</span>
+        </div>
+      `;
     }
 
     async function loadCatalog() {
@@ -324,6 +330,8 @@
           ...p,
           price: Number(p[PRICE_FIELD] || 0),
           stock: Number(p.stock || 0),
+          stockSemarang: Number(p.stockSemarang || 0),
+          stockHq: Number(p.stockHq || 0),
           driveUrl: p.driveUrl || ""
         }));
         statusEl.textContent = `${catalog.length} produk siap dicari.`;
@@ -367,7 +375,7 @@
             <div class="prod-info">
               <div class="sug-name">${p.name}</div>
               <div class="sug-meta">${p.brand} • ${p.skuCode || p.skuId}</div>
-              ${renderStockHtml(p.stock)}
+              ${renderStockHtml(p.stock, p.stockSemarang, p.stockHq)}
             </div>
             <div class="sug-price">${rp(p.price)}</div>
           </div>
@@ -389,6 +397,8 @@
           brand: product.brand,
           price: product.price,
           stock: product.stock,
+          stockSemarang: product.stockSemarang,
+          stockHq: product.stockHq,
           driveUrl: product.driveUrl,
           qty: 1
         });
@@ -439,7 +449,7 @@
                 <div class="prod-info">
                   <div class="item-name">${item.name}</div>
                   <div class="item-sku">${item.brand} • ${item.skuCode || item.skuId}</div>
-                  ${renderStockHtml(item.stock)}
+                  ${renderStockHtml(item.stock, item.stockSemarang, item.stockHq)}
                 </div>
                 <button class="btn-del" onclick="removeItem(${i})" title="Hapus">×</button>
               </div>
