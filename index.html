@@ -14,6 +14,7 @@
       --primary: #16a34a;
       --primary-hover: #15803d;
       --accent: #2563eb;
+      --danger: #dc2626;
     }
     * { box-sizing: border-box; }
     body {
@@ -24,12 +25,17 @@
       padding: 16px;
     }
     .container {
-      max-width: 640px;
+      max-width: 680px;
       margin: 0 auto;
     }
     h1 {
       font-size: 20px;
-      margin: 0 0 12px;
+      margin: 0 0 8px;
+    }
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
     }
     .search-wrap {
       position: relative;
@@ -56,32 +62,66 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      max-height: 280px;
+      max-height: 360px;
       overflow-y: auto;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
       z-index: 50;
       display: none;
     }
+
+    /* Baris produk di dropdown saran: Gambar - Detail/Stok - Harga */
     .sug-item {
       padding: 10px 12px;
       border-bottom: 1px solid var(--border);
       cursor: pointer;
       display: flex;
-      justify-content: space-between;
-      gap: 10px;
       align-items: center;
+      gap: 12px;
     }
     .sug-item:last-child { border-bottom: none; }
     .sug-item:hover, .sug-item.active { background: #eff6ff; }
-    .sug-name { font-size: 14px; font-weight: 600; }
-    .sug-meta { font-size: 12px; color: var(--muted); }
-    .sug-price { font-size: 13px; font-weight: 700; color: var(--accent); white-space: nowrap; }
 
-    .status {
+    .prod-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .prod-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .sug-name {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.3;
+      margin-bottom: 2px;
+    }
+    .sug-meta {
       font-size: 12px;
       color: var(--muted);
-      margin-bottom: 10px;
     }
+    .stock-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: #059669;
+      margin-top: 2px;
+    }
+    .stock-text.out {
+      color: var(--danger);
+    }
+    .sug-price {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    /* Daftar Keranjang */
     .cart {
       display: flex;
       flex-direction: column;
@@ -96,22 +136,33 @@
     }
     .card-top {
       display: flex;
-      justify-content: space-between;
-      gap: 8px;
       align-items: flex-start;
+      gap: 12px;
     }
-    .item-name { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
-    .item-sku { font-size: 12px; color: var(--muted); }
+    .item-name {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.3;
+      margin-bottom: 2px;
+    }
+    .item-sku {
+      font-size: 12px;
+      color: var(--muted);
+    }
     .btn-del {
       background: none;
       border: none;
       color: #ef4444;
-      font-size: 18px;
+      font-size: 20px;
+      line-height: 1;
       cursor: pointer;
       padding: 0 4px;
+      flex-shrink: 0;
     }
     .card-bottom {
       margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #f3f4f6;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -159,6 +210,8 @@
       padding: 36px 12px;
       font-size: 14px;
     }
+
+    /* Footer Total & WA */
     .footer {
       position: fixed;
       bottom: 0;
@@ -170,7 +223,7 @@
       box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
     }
     .footer-inner {
-      max-width: 640px;
+      max-width: 680px;
       margin: 0 auto;
       display: flex;
       justify-content: space-between;
@@ -226,15 +279,25 @@
   <script>
     // Ganti dengan URL Web App Apps Script kamu & nomor WA tujuan (format 628...)
     const API_URL = "https://script.google.com/macros/s/AKfycbxXkjb0unYdeK6h-j1g4yYo5WhODO-42jeA0wD_1bV5vw9VDsiv4qSTbzHcDTghOGTc/exec";
-    const WA_NUMBER = "6281234567890";
+    const WA_NUMBER = "628568086667";
 
     // Pilih harga mana yang dipakai: "dealerPrice" atau "retailPrice"
     const PRICE_FIELD = "dealerPrice";
 
+    // Gambar placeholder SVG ringan jika driveUrl kosong / error
+    const PLACEHOLDER_IMG =
+      "data:image/svg+xml;charset=UTF-8," +
+      encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
+          <rect width="60" height="60" fill="#e5e7eb"/>
+          <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#9ca3af" font-size="10" font-family="sans-serif">No Img</text>
+        </svg>`
+      );
+
     let catalog = [];
     let filtered = [];
     let activeIndex = -1;
-    let cart = []; // [{ skuId, skuCode, name, price, qty }]
+    let cart = []; // [{ skuId, skuCode, name, brand, price, stock, driveUrl, qty }]
 
     const searchInput = document.getElementById("searchInput");
     const suggestionsEl = document.getElementById("suggestions");
@@ -245,13 +308,23 @@
 
     const rp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
 
+    function renderStockHtml(stock) {
+      const s = Number(stock || 0);
+      if (s <= 0) {
+        return `<div class="stock-text out">Stok: 0 (Habis)</div>`;
+      }
+      return `<div class="stock-text">Stok: ${s}</div>`;
+    }
+
     async function loadCatalog() {
       try {
         const res = await fetch(API_URL);
         const json = await res.json();
         catalog = (json.products || []).map((p) => ({
           ...p,
-          price: Number(p[PRICE_FIELD] || 0)
+          price: Number(p[PRICE_FIELD] || 0),
+          stock: Number(p.stock || 0),
+          driveUrl: p.driveUrl || ""
         }));
         statusEl.textContent = `${catalog.length} produk siap dicari.`;
       } catch (err) {
@@ -284,9 +357,17 @@
         .map(
           (p, i) => `
           <div class="sug-item ${i === activeIndex ? "active" : ""}" data-index="${i}">
-            <div>
+            <img
+              class="prod-thumb"
+              src="${p.driveUrl || PLACEHOLDER_IMG}"
+              onerror="this.src='${PLACEHOLDER_IMG}'"
+              alt=""
+              loading="lazy"
+            />
+            <div class="prod-info">
               <div class="sug-name">${p.name}</div>
               <div class="sug-meta">${p.brand} • ${p.skuCode || p.skuId}</div>
+              ${renderStockHtml(p.stock)}
             </div>
             <div class="sug-price">${rp(p.price)}</div>
           </div>
@@ -305,7 +386,10 @@
           skuId: product.skuId,
           skuCode: product.skuCode,
           name: product.name,
+          brand: product.brand,
           price: product.price,
+          stock: product.stock,
+          driveUrl: product.driveUrl,
           qty: 1
         });
       }
@@ -346,9 +430,16 @@
           return `
             <div class="card">
               <div class="card-top">
-                <div>
+                <img
+                  class="prod-thumb"
+                  src="${item.driveUrl || PLACEHOLDER_IMG}"
+                  onerror="this.src='${PLACEHOLDER_IMG}'"
+                  alt=""
+                />
+                <div class="prod-info">
                   <div class="item-name">${item.name}</div>
-                  <div class="item-sku">${item.skuCode || item.skuId}</div>
+                  <div class="item-sku">${item.brand} • ${item.skuCode || item.skuId}</div>
+                  ${renderStockHtml(item.stock)}
                 </div>
                 <button class="btn-del" onclick="removeItem(${i})" title="Hapus">×</button>
               </div>
